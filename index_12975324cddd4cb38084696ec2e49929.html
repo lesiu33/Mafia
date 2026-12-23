@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#10131a">
+<title>Mafia – losowanie ról</title>
+<style>
+:root{--bg:#10131a;--card:#1b2030;--card2:#262e45;--txt:#eef0f6;--mut:#9aa3b8;--line:#33405c;--civ:#4a90e2;--mafia:#e5534b;--indep:#a56cf0;--ok:#3fb27f;--warn:#f0b429;--acc:#f0b429}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+#app{max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 14px calc(96px + env(safe-area-inset-bottom))}
+h1{font-size:28px;margin:8px 0 2px}h2{font-size:21px;margin:14px 0 6px}h3{font-size:17px;margin:14px 0 6px}
+p{margin:6px 0}.mut{color:var(--mut)}.small{font-size:13px}.c{text-align:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin:10px 0}
+.btn{display:block;width:100%;min-height:52px;border:0;border-radius:14px;background:var(--card2);color:var(--txt);font-size:17px;font-weight:600;line-height:1.2;font-family:inherit;padding:10px 14px;margin:8px 0;cursor:pointer;touch-action:manipulation}
+.btn.pri{background:var(--acc);color:#1a1300}.btn.danger{background:#8a2f2f}.btn.ok{background:#1f6b4c}
+.btn[disabled]{opacity:.4;cursor:not-allowed}.btn.sm{min-height:42px;font-size:15px;margin:4px 0}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row .fix{flex:0 0 auto}
+input[type=text]{width:100%;min-height:52px;border-radius:14px;border:1px solid var(--line);background:#0c0f16;color:var(--txt);font-size:17px;padding:10px 14px}
+.prow{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin:8px 0}
+.pname{font-weight:700;font-size:18px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.seg{display:flex;gap:6px}.seg button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#12182a;color:var(--txt);font-size:15px;font-weight:600}
+.seg button.on{background:var(--acc);color:#1a1300;border-color:var(--acc)}
+.x{min-width:44px;min-height:34px;border:0;border-radius:10px;background:#3a2328;color:#ffb4b4;font-size:14px;font-weight:600}
+.order{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin:6px 0}
+.order .no{width:28px;height:28px;border-radius:50%;background:var(--card2);display:flex;align-items:center;justify-content:center;font-weight:700}
+.order .nm{flex:1;font-size:18px;font-weight:600}.order button{width:46px;height:46px;border:0;border-radius:12px;background:var(--card2);color:var(--txt);font-size:20px}
+.order button[disabled]{opacity:.25}
+.check{display:flex;gap:10px;align-items:flex-start;padding:10px 4px;border-bottom:1px solid #222a40}
+.check input{width:26px;height:26px;margin-top:2px;flex:0 0 auto}
+.check .tt{flex:1;font-size:17px;font-weight:600}.check .tt small{display:block;color:var(--mut);font-weight:400;font-size:14px;margin-top:2px}
+.info{background:none;border:1px solid var(--line);color:var(--mut);border-radius:50%;width:32px;height:32px;font-size:15px;flex:0 0 auto}
+.t-civ{color:var(--civ)}.t-mafia{color:var(--mafia)}.t-indep{color:var(--indep)}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid currentColor}
+.warn{background:#3a2f12;border:1px solid #6b5412;color:#ffd978;border-radius:12px;padding:8px 10px;margin:6px 0;font-size:14px}
+.note{background:#18233a;border:1px solid #2c4268;border-radius:12px;padding:10px;margin:8px 0}
+.good{background:#12301f;border:1px solid #1f6b4c;color:#9be8bf;border-radius:12px;padding:10px;margin:8px 0}
+.picks{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0}
+.pick{min-height:54px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--txt);font-size:17px;font-weight:600;padding:6px;text-align:center;touch-action:manipulation}
+.pick small{display:block;font-weight:400;font-size:12px;color:var(--mut)}
+.pick.on{border-color:var(--acc);background:#3a3010}.pick[disabled]{opacity:.35}
+.pick.dead{opacity:.45;text-decoration:line-through}
+.rolecard{border-radius:22px;border:3px dashed var(--line);background:var(--card);display:flex;align-items:center;justify-content:center;text-align:center;padding:18px;min-height:300px;margin:12px 0 10px}
+.rolecard .cover{font-size:21px;font-weight:700;color:var(--mut)}.rolecard .rev{display:none}
+.rolecard.show .cover{display:none}.rolecard.show .rev{display:block}
+.rolecard.show{border-style:solid}
+.rolecard.show.t-civ{border-color:var(--civ);background:#0f2038}.rolecard.show.t-mafia{border-color:var(--mafia);background:#381614}.rolecard.show.t-indep{border-color:var(--indep);background:#26163d}
+.holdbtn{display:block;width:100%;min-height:104px;border-radius:20px;border:3px solid var(--acc);background:#3a3010;color:var(--acc);font-size:20px;font-weight:800;font-family:inherit;margin:0 0 10px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+.holdbtn:active{background:#5a4a14}
+.rev .when{font-size:15px;color:var(--mut);margin-top:10px;font-weight:600}
+.rev p{color:var(--txt);margin:8px 0 0;font-size:18px}.rev .big{font-size:34px;font-weight:800;margin:6px 0}.rev .team{font-size:16px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+.bigname{font-size:44px;font-weight:800;text-align:center;margin:30px 0 10px;color:var(--acc)}
+.vrow{display:flex;align-items:center;gap:6px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:6px;margin:6px 0}
+.vrow.sel{border-color:var(--acc);background:#3a3010}.vrow .vn{flex:1;min-height:46px;background:none;border:0;color:var(--txt);text-align:left;font-size:17px;font-weight:600;padding:0 6px}
+.vrow .vn small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+.vrow .pm{width:48px;height:48px;border:0;border-radius:12px;background:var(--card2);color:var(--txt);font-size:24px;font-weight:700}
+.vrow .cnt{width:34px;text-align:center;font-size:22px;font-weight:800}.vrow.lead .cnt{color:var(--acc)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#0c0f16;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav.tabs button{flex:1;min-height:60px;border:0;background:none;color:var(--mut);font-size:14px;font-weight:600}
+nav.tabs button.on{color:var(--acc)}nav.tabs button span{display:block;font-size:20px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.top .ttl{font-size:24px;font-weight:800}
+.mini{min-height:40px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--txt);padding:0 12px;font-size:14px;font-weight:600}
+.lg{padding:6px 0;border-bottom:1px solid #222a40;font-size:15px}.lg b{color:var(--acc)}
+#modal .bg{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+#modal .sheet{background:var(--card);border:1px solid var(--line);border-radius:22px 22px 0 0;width:100%;max-width:560px;max-height:88vh;overflow:auto;padding:16px 14px calc(18px + env(safe-area-inset-bottom))}
+select{width:100%;min-height:48px;border-radius:12px;background:#0c0f16;color:var(--txt);border:1px solid var(--line);font-size:16px;padding:0 10px}
+.step{height:6px;border-radius:3px;background:var(--card2);margin:6px 0 10px;overflow:hidden}.step i{display:block;height:100%;background:var(--acc)}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--card2);font-size:13px;margin:2px 4px 2px 0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+<noscript>Ta strona wymaga JavaScriptu.</noscript>
+<script>
+// ==LOGIC==
+const ROLES={
+ mieszkaniec:{n:'Mieszkaniec',t:'civ',d:'Zwykły mieszkaniec. Szuka mafii i głosuje w dzień.'},
+ kierowca:{n:'Kierowca Autobusu',t:'civ',d:'Co noc wskazuje 2 osoby. Wszystkie akcje wobec pierwszej trafiają w drugą i odwrotnie.'},
+ kupidyn:{n:'Kupidyn',t:'civ',d:'W 1. nocy łączy 2 osoby w parę. Gdy jedna zginie, druga też.'},
+ detektyw:{n:'Detektyw',t:'civ',d:'Co noc sprawdza osobę. Narrator pokazuje, czy to mafia.'},
+ lekarz:{n:'Lekarz',t:'civ',d:'Co noc ratuje osobę. Może siebie. Nie tę samą dwa razy z rzędu.'},
+ straznik:{n:'Strażnik',t:'civ',d:'Co noc chroni osobę. Gdy ktoś ją zaatakuje, ginie Strażnik zamiast niej.'},
+ kurtyzana:{n:'Kurtyzana',t:'civ',d:'Co noc blokuje osobę. Ta osoba nic nie robi tej nocy.'},
+ babcia:{n:'Babcia z Pistoletem',t:'civ',d:'Kto ją odwiedzi w nocy, ginie. Gdy wybierze ją mafia, ginie ktoś z mafii.'},
+ magik:{n:'Magik',t:'civ',d:'Raz w nocy zabija. Raz w dzień ratuje kogoś przed powieszeniem.'},
+ mlynarz:{n:'Młynarz',t:'civ',d:'Detektyw widzi go jako mafię.'},
+ listonosz:{n:'Listonosz',t:'civ',d:'Gdy zginie, zabiera ze sobą jedną osobę.'},
+ policjant:{n:'Tajny Policjant',t:'civ',d:'Budzi się z mafią, ale gra dla mieszkańców. Nie może się ujawnić.'},
+ msciciel:{n:'Mściciel',t:'civ',d:'Co noc może kogoś zabić. Narrator może ograniczyć liczbę razy.'},
+ snajper:{n:'Snajper',t:'civ',d:'Raz w grze, w dzień, zabija wybraną osobę.'},
+ burmistrz:{n:'Burmistrz',t:'civ',d:'Jego głos w dziennym głosowaniu liczy się podwójnie.'},
+ medium:{n:'Medium',t:'civ',d:'Rozmawia z zabitymi. Szczegóły ustala narrator.'},
+ mafioz:{n:'Mafioz',t:'mafia',d:'Co noc razem z mafią wybiera ofiarę.'},
+ ojciec:{n:'Ojciec Chrzestny',t:'mafia',d:'Budzi się z mafią. Detektyw widzi go jako mieszkańca. Gdy zginie, mafia przegrywa.'},
+ mademan:{n:'Made Man',t:'mafia',d:'Budzi się z mafią. Raz w grze rekrutuje osobę. Ta osoba gra potem z mafią.'},
+ barman:{n:'Barman',t:'mafia',d:'Nie budzi się z mafią. Co noc wskazuje osobę. Jej moc nie działa, a w dzień mówi bełkotem. Nie tę samą dwa razy z rzędu.'},
+ prawnik:{n:'Prawnik',t:'mafia',d:'Nie budzi się z mafią. Co noc chroni osobę przed powieszeniem. Nie tę samą dwa razy z rzędu.'},
+ szantazysta:{n:'Szantażysta',t:'mafia',d:'Budzi się z mafią. Co noc wycisza osobę: nie może mówić w dzień. Nie tę samą dwa razy z rzędu.'},
+ morderca:{n:'Seryjny Morderca',t:'indep',d:'Co noc zabija. Wygrywa, gdy zostanie ostatni.'},
+ blazen:{n:'Błazen',t:'indep',d:'Wygrywa, gdy mieszkańcy go powieszą.'},
+ sedzia:{n:'Sędzia',t:'indep',d:'Raz w grze może unieważnić dzienne głosowanie.'}
+};
+const TEAMS={civ:'Mieszkańcy',mafia:'Mafia',indep:'Niezależny'};
+const WHEN={
+ mieszkaniec:'Nie budzisz się. W dzień głosujesz.',
+ kierowca:'Budzisz się w nocy, gdy wywoła Cię narrator.',
+ kupidyn:'Budzisz się tylko w 1. nocy.',
+ detektyw:'Budzisz się w nocy, gdy wywoła Cię narrator.',
+ lekarz:'Budzisz się w nocy, gdy wywoła Cię narrator.',
+ straznik:'Budzisz się w nocy, gdy wywoła Cię narrator.',
+ kurtyzana:'Budzisz się w nocy, gdy wywoła Cię narrator.',
+ babcia:'Nie budzisz się. Działasz, gdy ktoś Cię odwiedzi.',
+ magik:'Budzisz się w nocy (zabijasz raz). W dzień raz ratujesz.',
+ mlynarz:'Nie budzisz się. Nic nie robisz, tylko grasz.',
+ listonosz:'Nie budzisz się. Działasz, gdy zginiesz.',
+ policjant:'Budzisz się w nocy razem z mafią.',
+ msciciel:'Budzisz się w nocy, gdy wywoła Cię narrator.',
+ snajper:'Nie budzisz się. Raz w grze strzelasz w dzień.',
+ burmistrz:'Nie budzisz się. W dzień Twój głos liczy się za 2.',
+ medium:'Budzisz się w nocy, gdy wywoła Cię narrator.',
+ mafioz:'Budzisz się w nocy razem z mafią.',
+ ojciec:'Budzisz się w nocy razem z mafią.',
+ mademan:'Budzisz się w nocy razem z mafią.',
+ barman:'Budzisz się w nocy osobno, bez mafii.',
+ prawnik:'Budzisz się w nocy osobno, bez mafii.',
+ szantazysta:'Budzisz się w nocy razem z mafią.',
+ morderca:'Budzisz się w nocy sam, gdy wywoła Cię narrator.',
+ blazen:'Nie budzisz się. Chcesz, żeby Cię powiesili.',
+ sedzia:'Nie budzisz się. Raz w dzień możesz unieważnić głosowanie.'
+};
+const GROUPS={
+ civ:['detektyw','lekarz','kierowca','kupidyn','straznik','kurtyzana','babcia','magik','mlynarz','listonosz','policjant','msciciel','snajper','burmistrz','medium'],
+ mafia:['ojciec','mademan','barman','prawnik','szantazysta'],
+ indep:['morderca','blazen','sedzia']
+};
+const GROUP_TITLES={civ:'Mieszkańcy',mafia:'Mafia',indep:'Role niezależne'};
+const ALL_POOL=[].concat(GROUPS.civ,GROUPS.mafia,GROUPS.indep);
+const CIV_EXCL=[['lekarz','straznik'],['listonosz','kurtyzana'],['msciciel','snajper']];
+const NO_WAKE=['barman','prawnik'];
+const MAX_CIV_SPECIAL=4;
+
+function shuffle(a,rng){rng=rng||Math.random;for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));const t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function splitFor(n){return {mafia:n<=8?2:(n<=12?3:4),indep:n>=8?1:0};}
+
+function pickCiv(pool,count,rng){
+  const order=shuffle(pool.filter(r=>r!=='mieszkaniec'),rng);
+  const chosen=[];
+  const ok=r=>{
+    if(r==='mlynarz'&&!chosen.includes('detektyw'))return false;
+    for(const [a,b] of CIV_EXCL){if((r===a&&chosen.includes(b))||(r===b&&chosen.includes(a)))return false;}
+    return true;
+  };
+  let progress=true;
+  while(chosen.length<count&&progress){
+    progress=false;
+    for(const r of order){
+      if(chosen.length>=count)break;
+      if(chosen.includes(r))continue;
+      if(ok(r)){chosen.push(r);progress=true;}
+    }
+  }
+  return chosen;
+}
+
+function tryGenerate(n,pool,st,rng,noGod){
+  const sp=splitFor(n);
+  const poolCiv=pool.filter(r=>GROUPS.civ.includes(r));
+  const poolMaf=pool.filter(r=>GROUPS.mafia.includes(r));
+  const poolInd=pool.filter(r=>GROUPS.indep.includes(r));
+  const cand=poolMaf.filter(r=>{
+    if(r==='ojciec'&&(n<=8||noGod))return false;
+    if(NO_WAKE.includes(r)&&n<=8&&!st.mafiaKnows)return false;
+    return true;
+  });
+  let opts=cand.slice();
+  if(n<=8)opts.push('__none');
+  shuffle(opts,rng);
+  let mSpec;
+  if(n<=8)mSpec=opts[0]==='__none'?[]:[opts[0]];
+  else mSpec=opts.slice(0,n<=12?1:2);
+  const hasMM=mSpec.includes('mademan');
+  const startM=sp.mafia-(hasMM?1:0);
+  const plainM=startM-mSpec.length;
+  if(plainM<0)return null;
+  const wakers=plainM+mSpec.filter(r=>!NO_WAKE.includes(r)).length;
+  if(wakers<1)return null;
+  const ind=(sp.indep&&poolInd.length)?[poolInd[Math.floor(rng()*poolInd.length)]]:[];
+  const civN=n-startM-ind.length;
+  const cs=Math.min(MAX_CIV_SPECIAL,Math.floor(civN/2));
+  const cSpec=pickCiv(poolCiv,cs,rng);
+  if(mSpec.includes('ojciec')&&st.godfatherNeedsDetective&&!cSpec.includes('detektyw'))return null;
+  const roles=[].concat(mSpec,Array(plainM).fill('mafioz'),ind,cSpec,Array(civN-cSpec.length).fill('mieszkaniec'));
+  shuffle(roles,rng);
+  return {roles,mSpec,ind,cSpec,startMafia:startM,targetMafia:sp.mafia};
+}
+function generateRoles(n,pool,st,rng){
+  rng=rng||Math.random;
+  for(let i=0;i<400;i++){
+    const r=tryGenerate(n,pool,st,rng,i>=250);
+    if(r)return r;
+  }
+  return tryGenerate(n,[],st,rng,true);
+}
+function poolWarnings(n,pool,st){
+  const w=[],has=r=>pool.includes(r);
+  if(has('mlynarz')&&!has('detektyw'))w.push('Młynarz jest zaznaczony, ale Detektywa brak. Młynarz nie wypadnie.');
+  if(has('ojciec')&&st.godfatherNeedsDetective&&!has('detektyw'))w.push('Ojciec Chrzestny wymaga Detektywa, a Detektywa brak. Ojciec nie wypadnie.');
+  if(has('ojciec')&&n<=8)w.push('Ojciec Chrzestny wypada dopiero od 9 graczy.');
+  if((has('barman')||has('prawnik'))&&n<=8&&!st.mafiaKnows)w.push('Przy 7 i 8 graczach Barman i Prawnik wypadną tylko, gdy mafia ich zna.');
+  const civ=GROUPS.civ.filter(has).length;
+  if(civ===0)w.push('Nie zaznaczono ról mieszkańców. Wszyscy będą zwykłymi mieszkańcami.');
+  return w;
+}
+function wakesWithMafia(p){return (p.team==='mafia'&&!NO_WAKE.includes(p.role))||p.role==='policjant';}
+function detectiveSees(p){if(p.role==='ojciec')return false;if(p.role==='mlynarz')return true;return p.team==='mafia';}
+function godfatherDead(g){return g.players.some(p=>p.role==='ojciec')&&!g.players.some(p=>p.role==='ojciec'&&p.alive);}
+function phaseLabel(g){return g.phase==='night'?('Noc '+g.nightNo):(g.phase==='day'?('Dzień '+g.nightNo):'Start');}
+function glog(g,m){g.log.push({p:phaseLabel(g),m:m});}
+function sniperPending(g){return !g.flags.snajperUsed&&g.players.some(p=>p.role==='snajper'&&p.alive&&p.team==='civ');}
+function parityNow(g){const al=g.players.filter(p=>p.alive);const maf=al.filter(p=>p.team==='mafia').length;return maf>0&&maf>=al.length-maf;}
+function sniperHold(g){return g.phase==='day'&&!(g.day&&g.day.closing)&&sniperPending(g);}
+function checkWin(g){
+  const al=g.players.filter(p=>p.alive);
+  const maf=al.filter(p=>p.team==='mafia').length;
+  const oth=al.length-maf;
+  const sk=al.some(p=>p.role==='morderca');
+  if(al.length===0)return {key:'remis',winner:'none',text:'Nikt nie przeżył. Remis.'};
+  if(godfatherDead(g))return {key:'ojciec',winner:'civ',text:'Ojciec Chrzestny nie żyje. Mieszkańcy wygrywają!'};
+  if(sk&&al.length===1)return {key:'morderca',winner:'indep',text:'Seryjny Morderca został ostatni i wygrywa!'};
+  if(maf===0&&!sk)return {key:'civ',winner:'civ',text:'Cała mafia nie żyje. Mieszkańcy wygrywają!'};
+  if(maf>0&&maf>=oth){if(sniperHold(g))return null;return {key:'mafia',winner:'mafia',text:'Mafia zrównała się z resztą. Mafia wygrywa!'};}
+  return null;
+}
+function applyDeath(g,id,cause){
+  const p=g.players[id];
+  if(!p||!p.alive)return;
+  p.alive=false;p.cause=cause;p.when=phaseLabel(g);
+  glog(g,p.name+' ('+ROLES[p.role].n+') nie żyje: '+cause+'.');
+  if(p.role==='listonosz')g.pending.push({type:'listonosz',from:id});
+  if(g.lovers&&g.lovers.includes(id)){
+    const other=g.lovers.find(x=>x!==id);
+    if(g.players[other]&&g.players[other].alive)applyDeath(g,other,'złamane serce');
+  }
+}
+const NIGHT_KEYS=['kupidyn','kierowca','barman','kurtyzana','prawnik','mafia','straznik','lekarz','detektyw','msciciel','magik','morderca','medium'];
+function buildNightSteps(g){
+  const steps=[];
+  for(const key of NIGHT_KEYS){
+    if(key==='mafia'){
+      const am=g.players.filter(p=>p.alive&&wakesWithMafia(p));
+      if(am.length)steps.push({key:key,actors:am.map(p=>p.id),dead:false});
+      continue;
+    }
+    if(key==='kupidyn'&&g.nightNo>1)continue;
+    const holders=g.players.filter(p=>p.role===key);
+    if(!holders.length)continue;
+    const alive=holders.filter(p=>p.alive);
+    steps.push({key:key,actors:holders.map(p=>p.id),dead:alive.length===0});
+  }
+  return steps;
+}
+function newGame(names,narrator,roles,st){
+  const g={
+    v:1,phase:'deal',dealIdx:0,nightNo:1,narrator:narrator,st:Object.assign({},st),
+    players:names.map((nm,i)=>({id:i,name:nm,role:roles[i],team:ROLES[roles[i]].t,alive:true,cause:null,when:null})),
+    flags:{},lovers:null,pending:[],log:[],dismissed:[],night:null,day:null,prevNight:{},winner:null
+  };
+  return g;
+}
+function startNight(g){
+  g.phase='night';
+  g.night={steps:buildNightSteps(g),idx:0,actions:{}};
+}
+// ==/LOGIC==
+
+// ---------- storage ----------
+const mem={};
+const LS={
+ get(k){try{const v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch(e){try{return mem[k]?JSON.parse(mem[k]):null;}catch(e2){return null;}}},
+ set(k,v){const s=JSON.stringify(v);try{localStorage.setItem(k,s);}catch(e){mem[k]=s;}},
+ del(k){try{localStorage.removeItem(k);}catch(e){}delete mem[k];}
+};
+function loadCfg(){
+  const d={names:[],play:[],narrator:null,order:[],pool:ALL_POOL.slice(),st:{mafiaKnows:true,godfatherNeedsDetective:false,recruitMode:'ask'}};
+  const c=LS.get('mafia.cfg');
+  if(!c)return d;
+  const out=Object.assign({},d,c);
+  out.st=Object.assign({},d.st,c.st||{});
+  out.pool=(c.pool||d.pool).filter(r=>ALL_POOL.includes(r));
+  out.names=(c.names||[]).slice();
+  out.play=(c.play||[]).filter(n=>out.names.includes(n));
+  out.order=(c.order||[]).filter(n=>out.play.includes(n));
+  if(out.narrator&&!out.names.includes(out.narrator))out.narrator=null;
+  return out;
+}
+let cfg=loadCfg();
+let g=LS.get('mafia.game');
+let undoStack=LS.get('mafia.undo')||[];
+const ui={screen:'home',tab:'play',expanded:{},delArm:null,modal:null,seen:false,deathSel:[],lastKey:''};
+function saveCfg(){LS.set('mafia.cfg',cfg);}
+function saveGame(){if(g)LS.set('mafia.game',g);}
+function snap(){undoStack.push(JSON.parse(JSON.stringify(g)));if(undoStack.length>15)undoStack.shift();LS.set('mafia.undo',undoStack);}
+
+// ---------- helpers ----------
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pn=id=>g.players[id].name;
+const rn=r=>ROLES[r].n;
+function roleTag(p){return '<span class="t-'+p.team+'">'+esc(rn(p.role))+'</span>';}
+function alivePlayers(){return g.players.filter(p=>p.alive);}
+async function keepAwake(){try{if('wakeLock' in navigator){ui.wl=await navigator.wakeLock.request('screen');}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(ui.screen==='game'||ui.screen==='deal'))keepAwake();});
+
+// ---------- views ----------
+function vHome(){
+  let h='<h1>🎭 Mafia</h1><p class="mut">Losowanie ról i pomoc dla narratora.</p>';
+  if(g&&g.phase!=='over'){
+    const al=g.players.filter(p=>p.alive).length;
+    h+='<div class="card"><b>Zapisana gra</b><p class="mut small">'+g.players.length+' graczy, żywych: '+al+', '+esc(g.phase==='deal'?'rozdawanie ról':phaseLabel(g))+'.</p>'
+      +'<button class="btn pri" data-act="resume">Wznów grę</button>'
+      +'<button class="btn sm danger" data-act="discard">'+(ui.delArm==='game'?'Na pewno usunąć?':'Usuń zapisaną grę')+'</button></div>';
+  }
+  h+='<button class="btn pri" data-act="newgame">Nowa gra</button>';
+  h+='<p class="mut small c">Strona działa bez internetu. Dane zapisują się w telefonie.</p>';
+  return h;
+}
+function vPlayers(){
+  const nPlay=cfg.play.length;
+  let h='<h2>1/3 Gracze</h2><p class="mut">Dodaj imiona. Zaznacz, kto gra. Wybierz jednego narratora.</p>';
+  h+='<form data-form="addName" class="row"><input type="text" id="nameInp" placeholder="Imię gracza" maxlength="24" autocomplete="off"><button class="btn fix" style="width:110px" type="submit">Dodaj</button></form>';
+  h+=cfg.names.map(nm=>{
+    const mode=cfg.narrator===nm?'n':(cfg.play.includes(nm)?'p':'o');
+    const e=esc(nm);
+    return '<div class="prow"><div class="pname"><span>'+e+'</span><button class="x" data-act="delName" data-name="'+e+'">'+(ui.delArm===nm?'Na pewno?':'✕')+'</button></div>'
+      +'<div class="seg">'
+      +'<button class="'+(mode==='p'?'on':'')+'" data-act="setMode" data-name="'+e+'" data-mode="p">Gra</button>'
+      +'<button class="'+(mode==='n'?'on':'')+'" data-act="setMode" data-name="'+e+'" data-mode="n">Narrator</button>'
+      +'<button class="'+(mode==='o'?'on':'')+'" data-act="setMode" data-name="'+e+'" data-mode="o">Nie gra</button></div></div>';
+  }).join('');
+  const ok=nPlay>=7&&nPlay<=30&&cfg.narrator;
+  h+='<div class="card c"><b>Graczy: '+nPlay+'</b> (bez narratora)<br><span class="mut small">Narrator: '+(cfg.narrator?esc(cfg.narrator):'nie wybrano')+'. Minimum 7 graczy.</span></div>';
+  h+='<button class="btn pri" data-act="toOrder" '+(ok?'':'disabled')+'>Dalej: kolejność</button>';
+  h+='<button class="btn sm" data-act="home">Wróć</button>';
+  return h;
+}
+function vOrder(){
+  let h='<h2>2/3 Kolejność</h2><p class="mut">Telefon idzie od góry do dołu. Ustaw tak, jak siedzicie, od lewej do prawej.</p>';
+  h+=cfg.order.map((nm,i)=>'<div class="order"><div class="no">'+(i+1)+'</div><div class="nm">'+esc(nm)+'</div>'
+    +'<button data-act="mvUp" data-i="'+i+'" '+(i===0?'disabled':'')+'>↑</button>'
+    +'<button data-act="mvDn" data-i="'+i+'" '+(i===cfg.order.length-1?'disabled':'')+'>↓</button></div>').join('');
+  h+='<button class="btn sm" data-act="shuffleOrder">🔀 Wymieszaj kolejność</button>';
+  h+='<button class="btn pri" data-act="toRoles">Dalej: role</button><button class="btn sm" data-act="toPlayers">Wróć</button>';
+  return h;
+}
+function vRoles(){
+  const n=cfg.order.length,sp=splitFor(n),pool=cfg.pool,st=cfg.st;
+  const civ=n-sp.mafia-sp.indep;
+  let h='<h2>3/3 Role i ustawienia</h2>';
+  h+='<div class="card"><b>'+n+' graczy</b><p style="margin:4px 0">Mafia: <b class="t-mafia">'+sp.mafia+'</b> · Niezależna: <b class="t-indep">'+sp.indep+'</b> · Mieszkańcy: <b class="t-civ">'+civ+'</b></p>'
+    +'<p class="mut small">Narrator: '+esc(cfg.narrator)+'. Zaznaczone role trafiają do puli losowania.</p></div>';
+  poolWarnings(n,pool,st).forEach(w=>{h+='<div class="warn">⚠ '+esc(w)+'</div>';});
+  const has=r=>pool.includes(r);
+  let sets='';
+  if(has('ojciec'))sets+=chk('st:godfatherNeedsDetective',st.godfatherNeedsDetective,'Ojciec Chrzestny tylko z Detektywem','Bez Detektywa w grze Ojciec nie wypadnie.');
+  if(has('barman')||has('prawnik'))sets+=chk('st:mafiaKnows',st.mafiaKnows,'Mafia zna Barmana i Prawnika','W 1. nocy narrator budzi ich razem z mafią. Zalecane.');
+  if(has('mademan')){
+    sets+='<div style="padding:10px 4px"><div class="tt" style="font-weight:600;font-size:17px">Made Man: co z rolą rekruta?</div><div class="seg" style="margin-top:6px">'
+      +['ask:Narrator decyduje','keep:Zostaje','remove:Znika'].map(x=>{const p=x.split(':');return '<button class="'+(st.recruitMode===p[0]?'on':'')+'" data-act="setRecruit" data-v="'+p[0]+'">'+p[1]+'</button>';}).join('')+'</div>'
+      +'<div class="mut small" style="margin-top:4px">Znika: rekrut staje się zwykłym mafiozem.</div></div>';
+  }
+  if(sets)h+='<div class="card"><b>Ustawienia ról</b>'+sets+'</div>';
+  ['civ','mafia','indep'].forEach(gr=>{
+    h+='<h3 class="t-'+gr+'">'+GROUP_TITLES[gr]+'</h3><div class="row" style="margin-bottom:4px"><button class="btn sm" data-act="poolAll" data-g="'+gr+'">Zaznacz wszystkie</button><button class="btn sm" data-act="poolNone" data-g="'+gr+'">Odznacz</button></div><div class="card" style="padding:4px 10px">';
+    h+=GROUPS[gr].map(r=>{
+      const open=ui.expanded[r];
+      return '<div class="check"><input type="checkbox" data-act="togglePool" data-r="'+r+'" '+(has(r)?'checked':'')+'><div class="tt">'+esc(rn(r))+(open?'<small>'+esc(ROLES[r].d)+'</small>':'')+'</div><button class="info" data-act="expand" data-r="'+r+'">i</button></div>';
+    }).join('');
+    h+='</div>';
+  });
+  h+='<button class="btn pri" data-act="startDeal">🎲 Losuj role i zacznij</button><button class="btn sm" data-act="toOrder">Wróć</button>';
+  return h;
+}
+function chk(key,val,title,sub){
+  return '<div class="check"><input type="checkbox" data-act="setSt" data-k="'+key.split(':')[1]+'" '+(val?'checked':'')+'><div class="tt">'+esc(title)+'<small>'+esc(sub)+'</small></div></div>';
+}
+function vDeal(){
+  const i=g.dealIdx,p=g.players[i];
+  if(i>=g.players.length)return vDealDone();
+  if(!ui.viewing){
+    return '<div class="c"><p class="mut" style="margin-top:20px">Gracz '+(i+1)+' z '+g.players.length+'</p><h2>Podaj telefon:</h2><div class="bigname">'+esc(p.name)+'</div>'
+      +'<p class="mut">Inni nie patrzą. Gdy trzymasz telefon, naciśnij przycisk.</p>'
+      +'<button class="btn pri" data-act="showRole" style="margin-top:30px">Jestem '+esc(p.name)+'. Pokaż mój ekran</button></div>';
+  }
+  const r=ROLES[p.role];
+  return '<div class="c"><p class="mut" style="margin-top:14px;margin-bottom:0">'+esc(p.name)+'</p>'
+    +'<div class="rolecard t-'+p.team+'" id="roleCard"><div class="cover">🙈<br>Rola jest ukryta<br><span class="small mut">Przytrzymaj przycisk poniżej</span></div>'
+    +'<div class="rev"><div class="team">'+TEAMS[p.team]+'</div><div class="big">'+esc(r.n)+'</div><p>'+esc(r.d)+'</p><div class="when">'+esc(WHEN[p.role]||'')+'</div></div></div>'
+    +'<button class="holdbtn" id="hold">👆 Przytrzymaj,<br>aby zobaczyć rolę</button>'
+    +'<button class="btn pri" id="dealNext" data-act="dealNext" '+(ui.seen?'':'disabled')+'>Zapamiętałem. Dalej</button></div>';
+}
+function vDealDone(){
+  let h='<div class="c"><h2>Wszyscy mają role</h2><p>Oddaj telefon narratorowi:</p><div class="bigname">'+esc(g.narrator)+'</div></div>';
+  if(!ui.overview)return h+'<button class="btn" data-act="showOverview">Pokaż podział ról (tylko narrator)</button>';
+  h+='<div class="card"><b>Podział ról</b>';
+  ['mafia','indep','civ'].forEach(t=>{
+    const ps=g.players.filter(p=>p.team===t);
+    if(!ps.length)return;
+    h+='<h3 class="t-'+t+'">'+TEAMS[t]+' ('+ps.length+')</h3>'+ps.map(p=>'<div class="lg">'+esc(p.name)+' — '+roleTag(p)+'</div>').join('');
+  });
+  h+='</div><button class="btn sm" data-act="hideOverview">Ukryj</button><button class="btn pri" data-act="startGame">Start: Noc 1</button>';
+  return h;
+}
+function vGame(){
+  if(g.phase==='over')return vEnd();
+  const al=alivePlayers().length;
+  let h='<div class="top"><div class="ttl">'+(g.phase==='night'?'🌙 ':'☀️ ')+esc(phaseLabel(g))+'</div><div class="mut small">Żywi: '+al+'/'+g.players.length+'</div><button class="mini" data-act="undo" '+(undoStack.length?'':'disabled')+'>↩ Cofnij</button></div>';
+  if(ui.tab==='play')h+=g.phase==='night'?vNight():vDay();
+  else if(ui.tab==='players')h+=vPlayersTab();
+  else h+=vLog();
+  h+='<nav class="tabs"><button class="'+(ui.tab==='play'?'on':'')+'" data-act="tab" data-t="play"><span>'+(g.phase==='night'?'🌙':'☀️')+'</span>Gra</button>'
+    +'<button class="'+(ui.tab==='players'?'on':'')+'" data-act="tab" data-t="players"><span>👥</span>Gracze</button>'
+    +'<button class="'+(ui.tab==='log'?'on':'')+'" data-act="tab" data-t="log"><span>📜</span>Dziennik</button></nav>';
+  return h;
+}
+const STEP_TXT={
+ kupidyn:'Wskaż 2 osoby. Zostaną parą. Dotknij ich po cichu.',
+ kierowca:'Wskaż 2 osoby. Ich akcje się zamienią.',
+ barman:'Wskaż osobę. Jej moc nie działa tej nocy, a w dzień mówi bełkotem.',
+ kurtyzana:'Wskaż osobę. Nic nie zrobi tej nocy.',
+ prawnik:'Wskaż osobę. Nie da się jej powiesić w dzień.',
+ mafia:'Mafia wskazuje ofiarę.',
+ straznik:'Wskaż osobę do ochrony.',
+ lekarz:'Wskaż osobę do uratowania.',
+ detektyw:'Wskaż osobę do sprawdzenia.',
+ msciciel:'Wskaż osobę do zabicia albo pomiń.',
+ magik:'Raz w grze: wskaż osobę do zabicia albo pomiń.',
+ morderca:'Wskaż ofiarę.',
+ medium:'Medium dostaje wskazówkę od zabitych. Narrator decyduje jaką.'
+};
+const STEP_MAX={kupidyn:2,kierowca:2,medium:0};
+function stepMax(k){return STEP_MAX[k]!==undefined?STEP_MAX[k]:1;}
+function disabledFor(key){
+  const m={},prev=g.prevNight[key];
+  if(['lekarz','barman','prawnik'].includes(key)&&prev&&prev.targets)prev.targets.forEach(id=>{m[id]='ta sama co wczoraj';});
+  return m;
+}
+function actionOf(key){const a=g.night.actions;if(!a[key])a[key]={targets:[],recruit:null,silence:null,recruitMode:null};return a[key];}
+function picks(ids,selected,field,key,dis,max){
+  return '<div class="picks">'+ids.map(id=>{
+    const p=g.players[id],on=selected.includes(id),d=dis&&dis[id];
+    return '<button class="pick '+(on?'on':'')+'" data-act="pick" data-key="'+key+'" data-field="'+field+'" data-max="'+max+'" data-id="'+id+'" '+(d?'disabled':'')+'>'+esc(p.name)+'<small>'+esc(rn(p.role))+(d?' · '+esc(d):'')+'</small></button>';
+  }).join('')+'</div>';
+}
+function blockedIds(){
+  const a=g.night.actions,s=[];
+  ['barman','kurtyzana'].forEach(k=>{if(a[k]&&a[k].targets)a[k].targets.forEach(id=>s.push(id));});
+  return s;
+}
+function stepReady(st){
+  if(st.dead)return true;
+  const a=actionOf(st.key);
+  if(st.key==='medium')return true;
+  if(st.key==='magik'&&g.flags.magikKill)return true;
+  if(st.key==='mafia'){
+    if(a.targets.length<1)return false;
+    if(a.recruit!==null&&g.st.recruitMode==='ask'&&!a.recruitMode)return false;
+    return true;
+  }
+  return a.targets.length===stepMax(st.key);
+}
+function vNight(){
+  const n=g.night,total=n.steps.length;
+  if(n.idx>=total)return vNightSummary();
+  const st=n.steps[n.idx],key=st.key,a=actionOf(key);
+  const alive=alivePlayers().map(p=>p.id);
+  let h='<div class="step"><i style="width:'+Math.round((n.idx+1)/total*100)+'%"></i></div><div class="mut small">Krok '+(n.idx+1)+' z '+total+'</div>';
+  h+='<h2 style="margin-top:4px">'+(key==='mafia'?'Obudź mafię':'Obudź: '+esc(rn(key)))+'</h2>';
+  const names=st.actors.map(id=>g.players[id]).filter(p=>p.alive).map(p=>esc(p.name));
+  if(!st.dead)h+='<p>'+names.map(x=>'<span class="pill">'+x+'</span>').join('')+'</p>';
+  if(key==='mafia'&&g.nightNo===1&&g.st.mafiaKnows&&g.players.some(p=>NO_WAKE.includes(p.role))){
+    h+='<div class="note">1. noc: obudź razem z mafią także: '+g.players.filter(p=>NO_WAKE.includes(p.role)).map(p=>'<b>'+esc(p.name)+'</b> ('+esc(rn(p.role))+')').join(', ')+'. Niech się rozpoznają.</div>';
+  }
+  if(st.dead){h+='<div class="note">Ten gracz nie żyje. Poczekaj chwilę, jakby się budził, i idź dalej.</div>';}
+  else if(key==='medium'){h+='<div class="note">'+STEP_TXT.medium+'</div>';}
+  else if(key==='magik'&&g.flags.magikKill){h+='<div class="note">Nocna moc Magika jest już wykorzystana.</div>';}
+  else{
+    const bl=blockedIds();
+    if(key!=='mafia'&&st.actors.some(id=>bl.includes(id)&&g.players[id].alive)){
+      h+='<div class="warn">⚠ Ta osoba jest zablokowana tej nocy. Jej ruch nie działa.</div>';
+    }
+    h+='<p class="mut">'+STEP_TXT[key]+'</p>';
+    if(key==='mafia'){
+      h+='<h3>Ofiara</h3>'+picks(alive,a.targets,'targets','mafia',null,1);
+      const mm=g.players.find(p=>p.role==='mademan'&&p.alive&&p.team==='mafia');
+      if(mm&&!g.flags.madeManUsed){
+        h+='<h3>Made Man werbuje (raz w grze)</h3>'+picks(alive.filter(id=>g.players[id].team!=='mafia'),a.recruit===null?[]:[a.recruit],'recruit','mafia',null,1);
+        if(a.recruit!==null&&g.st.recruitMode==='ask'){
+          h+='<div class="seg"><button class="'+(a.recruitMode==='keep'?'on':'')+'" data-act="recMode" data-v="keep">Rola zostaje</button><button class="'+(a.recruitMode==='remove'?'on':'')+'" data-act="recMode" data-v="remove">Rola znika</button></div>';
+        }
+        h+='<p class="mut small">Nie werbuje dziś? Zostaw bez zaznaczenia. Dotknij rekruta po cichu.</p>';
+      }
+      const sz=g.players.find(p=>p.role==='szantazysta'&&p.alive);
+      if(sz){
+        h+='<h3>Szantażysta wycisza</h3>'+picks(alive,a.silence===null?[]:[a.silence],'silence','mafia',(g.prevNight.mafia&&g.prevNight.mafia.silence!=null)?{[g.prevNight.mafia.silence]:'ta sama co wczoraj'}:null,1);
+      }
+    }else if(stepMax(key)>0){
+      h+=picks(alive,a.targets,'targets',key,disabledFor(key),stepMax(key));
+    }
+    if(key==='detektyw'&&a.targets.length){
+      const t=g.players[a.targets[0]],m=detectiveSees(t);
+      h+='<div class="'+(m?'warn':'good')+'" style="font-size:18px;font-weight:700">'+esc(t.name)+': '+(m?'MAFIA (kciuk w dół)':'NIE MAFIA (kciuk w górę)')+'</div>';
+    }
+  }
+  h+='<div class="row" style="margin-top:10px"><button class="btn fix sm" style="width:116px;white-space:nowrap" data-act="prevStep" '+(n.idx===0?'disabled':'')+'>← Wstecz</button>'
+    +((st.dead||key==='medium'||(key==='magik'&&g.flags.magikKill))?'':'<button class="btn sm" data-act="skipStep">Pomiń</button>')
+    +'<button class="btn pri sm" data-act="nextStep" '+(stepReady(st)?'':'disabled')+'>Dalej →</button></div>';
+  return h;
+}
+function nightHints(){
+  const a=g.night.actions,H=[];
+  const names=ids=>ids.map(pn).join(' i ');
+  const m=a.mafia;
+  if(m&&m.targets.length){
+    const v=m.targets[0],vp=g.players[v];
+    H.push('Mafia zabija: '+vp.name+' ('+rn(vp.role)+').');
+    if(a.lekarz&&a.lekarz.targets.includes(v))H.push('Lekarz chronił ofiarę mafii ('+pn(v)+').');
+    if(a.straznik&&a.straznik.targets.includes(v))H.push('Strażnik chronił ofiarę mafii. Strażnik ginie zamiast niej.');
+    if(vp.role==='babcia')H.push('Mafia wybrała Babcię z Pistoletem. Ginie jeden mafioz (wybierz sam).');
+  }
+  g.players.filter(p=>p.role==='babcia'&&p.alive).forEach(b=>{
+    g.night.steps.forEach(st=>{
+      if(st.key==='mafia')return;
+      const x=a[st.key];
+      if(x&&x.targets&&x.targets.includes(b.id)&&!st.actors.includes(b.id))H.push(rn(st.key)+' odwiedził Babcię ('+b.name+'). Ginie.');
+    });
+  });
+  if(a.kierowca&&a.kierowca.targets.length===2)H.push('Kierowca zamienił: '+names(a.kierowca.targets)+'. Cele wobec jednej trafiają w drugą.');
+  if(a.magik&&a.magik.targets.length)H.push('Magik zabija: '+pn(a.magik.targets[0])+'.');
+  if(a.msciciel&&a.msciciel.targets.length)H.push('Mściciel zabija: '+pn(a.msciciel.targets[0])+'.');
+  if(a.morderca&&a.morderca.targets.length)H.push('Seryjny Morderca zabija: '+pn(a.morderca.targets[0])+'.');
+  return H;
+}
+function nightLines(){
+  const a=g.night.actions,L=[];
+  g.night.steps.forEach(st=>{
+    if(st.dead)return;
+    const x=a[st.key];
+    if(!x)return;
+    if(st.key==='mafia'){
+      if(x.targets.length)L.push('Mafia → '+pn(x.targets[0]));
+      if(x.recruit!==null)L.push('Made Man werbuje: '+pn(x.recruit));
+      if(x.silence!==null)L.push('Szantażysta wycisza: '+pn(x.silence));
+      return;
+    }
+    if(x.targets&&x.targets.length)L.push(rn(st.key)+' → '+x.targets.map(pn).join(' i '));
+  });
+  return L;
+}
+function vNightSummary(){
+  const L=nightLines(),H=nightHints();
+  let h='<h2>Podsumowanie nocy</h2>';
+  h+='<div class="card">'+(L.length?L.map(x=>'<div class="lg">'+esc(x)+'</div>').join(''):'<span class="mut">Nikt nic nie zrobił.</span>')+'</div>';
+  if(H.length)h+='<div class="note"><b>Podpowiedzi</b>'+H.map(x=>'<div class="lg">'+esc(x)+'</div>').join('')+'</div>';
+  h+='<h3>Kto zginął tej nocy?</h3><p class="mut small">Zaznacz osoby. Narrator decyduje.</p>';
+  h+='<div class="picks">'+alivePlayers().map(p=>'<button class="pick '+(ui.deathSel.includes(p.id)?'on':'')+'" data-act="toggleDeath" data-id="'+p.id+'">'+esc(p.name)+'<small>'+esc(rn(p.role))+'</small></button>').join('')+'</div>';
+  h+='<div class="row"><button class="btn fix sm" style="width:116px;white-space:nowrap" data-act="prevStep">← Wstecz</button><button class="btn pri" data-act="commitNight">'+(ui.deathSel.length?'Zatwierdź ('+ui.deathSel.length+') i zacznij dzień':'Nikt nie zginął. Zacznij dzień')+'</button></div>';
+  return h;
+}
+function vDay(){
+  const d=g.day;
+  let h='';
+  h+='<div class="card">'+(d.died.length?'<b>Tej nocy zginęli:</b> '+d.died.map(id=>esc(pn(id))+' ('+esc(rn(g.players[id].role))+')').join(', '):'<b>Tej nocy nikt nie zginął.</b>')+'</div>';
+  const notes=[];
+  if(d.silenced!==null&&g.players[d.silenced].alive)notes.push('🤐 '+pn(d.silenced)+' nie może dziś mówić (Szantażysta). Głosować może.');
+  if(d.slurred!==null&&g.players[d.slurred].alive)notes.push('🥴 '+pn(d.slurred)+' mówi dziś bełkotem (Barman).');
+  if(d.lawyer!==null&&g.players[d.lawyer].alive)notes.push('🛡 '+pn(d.lawyer)+' nie może dziś zostać powieszony (Prawnik). Nie mów tego na głos.');
+  const mayor=g.players.find(p=>p.role==='burmistrz'&&p.alive);
+  if(mayor)notes.push('🎖 Burmistrz ('+mayor.name+'): jego głos liczy się za 2. Dodaj mu dwa głosy.');
+  if(!d.closing&&parityNow(g)&&sniperPending(g))notes.push('⚠ Mafia zrównała się z resztą, ale Snajper ('+g.players.filter(p=>p.role==='snajper'&&p.alive).map(p=>p.name).join(', ')+') ma jeszcze strzał. Jeśli nie zabije ostatniej mafii przed końcem dnia, mafia wygra.');
+  if(g.lovers)notes.push('❤ Zakochani: '+g.lovers.map(id=>pn(id)+(g.players[id].alive?'':' (nie żyje)')).join(' i ')+'.');
+  if(notes.length)h+='<div class="note">'+notes.map(x=>'<div class="lg">'+esc(x)+'</div>').join('')+'</div>';
+  h+='<h3>Głosowanie</h3><p class="mut small">Plus i minus: głosy przeciw osobie. Dotknij imienia, by wybrać do powieszenia.</p>';
+  const al=alivePlayers();
+  const max=Math.max.apply(null,[0].concat(al.map(p=>d.votes[p.id]||0)));
+  const leaders=max>0?al.filter(p=>(d.votes[p.id]||0)===max):[];
+  h+=al.map(p=>{
+    const c=d.votes[p.id]||0;
+    return '<div class="vrow '+(d.sel===p.id?'sel':'')+(c===max&&max>0?' lead':'')+'"><button class="vn" data-act="selTarget" data-id="'+p.id+'">'+esc(p.name)+'<small>'+esc(rn(p.role))+'</small></button>'
+      +'<button class="pm" data-act="vote" data-id="'+p.id+'" data-d="-1">−</button><div class="cnt">'+c+'</div><button class="pm" data-act="vote" data-id="'+p.id+'" data-d="1">+</button></div>';
+  }).join('');
+  if(max>0){h+='<p class="small mut">'+(leaders.length>1?'Remis: '+leaders.map(p=>esc(p.name)).join(', ')+'. Narrator wybiera.':'Najwięcej głosów: <b>'+esc(leaders[0].name)+'</b> ('+max+').')+'</p>';}
+  if(d.annulled)h+='<div class="warn">Głosowanie unieważnione. Dziś nikt nie odpada.</div>';
+  h+='<button class="btn danger" data-act="lynch" '+((d.sel===null||d.annulled)?'disabled':'')+'>'+(d.sel===null?'Wybierz, kogo powiesić':'Powieś: '+esc(pn(d.sel)))+'</button>';
+  h+='<button class="btn sm" data-act="noLynch">Nikt nie odpada</button>';
+  const extra=[];
+  if(g.players.some(p=>p.role==='magik'&&p.alive)&&!g.flags.magikSave)extra.push('<button class="btn sm" data-act="magikSave">🎩 Magik ratuje kogoś przed powieszeniem</button>');
+  if(g.players.some(p=>p.role==='sedzia'&&p.alive)&&!g.flags.sedziaUsed&&!d.annulled)extra.push('<button class="btn sm" data-act="sedzia">⚖ Sędzia unieważnia głosowanie</button>');
+  if(g.players.some(p=>p.role==='snajper'&&p.alive)&&!g.flags.snajperUsed)extra.push('<button class="btn sm" data-act="snajper">🎯 Snajper strzela</button>');
+  if(extra.length)h+='<h3>Moce dzienne</h3>'+extra.join('');
+  h+='<button class="btn pri" data-act="endDay" style="margin-top:14px">Koniec dnia → Noc '+(g.nightNo+1)+'</button>';
+  return h;
+}
+function vPlayersTab(){
+  let h='<p class="mut small">Widok narratora. Dotknij gracza, by zobaczyć szczegóły albo poprawić stan.</p>';
+  h+='<div class="picks" style="grid-template-columns:1fr">'+g.players.map(p=>'<button class="pick '+(p.alive?'':'dead')+'" style="text-align:left;padding:10px 12px" data-act="openPlayer" data-id="'+p.id+'"><span style="font-size:18px">'+(g.lovers&&g.lovers.includes(p.id)?'❤ ':'')+esc(p.name)+'</span> <span class="tag t-'+p.team+'" style="float:right">'+esc(rn(p.role))+'</span><small>'+(p.alive?'żyje':'nie żyje: '+esc(p.cause||'')+' ('+esc(p.when||'')+')')+'</small></button>').join('')+'</div>';
+  return h;
+}
+function vLog(){
+  let h='<div class="card">';
+  if(!g.log.length)h+='<span class="mut">Dziennik jest pusty.</span>';
+  let last='';
+  g.log.slice().reverse().forEach(e=>{if(e.p!==last){h+='<div class="lg"><b>'+esc(e.p)+'</b></div>';last=e.p;}h+='<div class="lg mut">'+esc(e.m)+'</div>';});
+  h+='</div><button class="btn sm danger" data-act="quit">'+(ui.delArm==='quit'?'Na pewno? Gra zostanie zamknięta':'Zakończ grę i wróć do menu')+'</button>';
+  return h;
+}
+function vEnd(){
+  const w=g.winner;
+  let h='<div class="c"><h1 style="margin-top:20px">🏁 Koniec gry</h1><div class="card" style="font-size:20px;font-weight:700">'+esc(w?w.text:'Gra zakończona.')+'</div></div>';
+  h+='<div class="card"><b>Role</b>'+g.players.map(p=>'<div class="lg">'+(p.alive?'':'✝ ')+esc(p.name)+' — '+roleTag(p)+'</div>').join('')+'</div>';
+  h+='<button class="btn pri" data-act="rematch">Nowa gra (te same ustawienia)</button><button class="btn" data-act="toMenu">Menu</button>';
+  return h;
+}
+function vModal(){
+  if(g&&ui.screen==='game'&&g.pending.length){
+    const q=g.pending[0];
+    if(q.type==='listonosz'){
+      return sheet('<h2>📮 '+esc(pn(q.from))+' (Listonosz) nie żyje</h2><p>Kogo zabiera ze sobą?</p><div class="picks">'
+        +alivePlayers().map(p=>'<button class="pick" data-act="pendPick" data-id="'+p.id+'">'+esc(p.name)+'</button>').join('')+'</div><button class="btn sm" data-act="pendPick" data-id="-1">Nikogo</button>');
+    }
+    if(q.type==='blazen'){
+      return sheet('<h2>🃏 Błazen wygrywa!</h2><p>'+esc(pn(q.from))+' został powieszony. Błazen wygrywa. Gra może toczyć się dalej.</p><button class="btn pri" data-act="pendPick" data-id="-1">OK</button>');
+    }
+  }
+  if(g&&ui.screen==='game'&&g.phase!=='over'&&g.phase!=='deal'){
+    const w=checkWin(g);
+    if(w&&!g.dismissed.includes(w.key)){
+      return sheet('<h2>🏁 '+esc(w.text)+'</h2><button class="btn pri" data-act="winEnd">Zakończ grę</button><button class="btn" data-act="winContinue">Gramy dalej</button>');
+    }
+  }
+  const m=ui.modal;
+  if(!m)return '';
+  if(m.type==='confirm')return sheet('<h2>'+esc(m.title)+'</h2><p>'+esc(m.text)+'</p><button class="btn danger" data-act="modalYes">'+esc(m.yes)+'</button><button class="btn" data-act="modalClose">Anuluj</button>');
+  if(m.type==='pick')return sheet('<h2>'+esc(m.title)+'</h2><div class="picks">'+m.ids.map(id=>'<button class="pick" data-act="modalPick" data-id="'+id+'">'+esc(pn(id))+'</button>').join('')+'</div><button class="btn" data-act="modalClose">Anuluj</button>');
+  if(m.type==='player'){
+    const p=g.players[m.id];
+    return sheet('<h2>'+esc(p.name)+'</h2><p><span class="tag t-'+p.team+'">'+esc(rn(p.role))+'</span> '+(p.alive?'żyje':'nie żyje')+'</p><p class="mut">'+esc(ROLES[p.role].d)+'</p>'
+      +(p.alive?'<button class="btn danger sm" data-act="killP" data-id="'+p.id+'">Zabij ręcznie</button>':'<button class="btn ok sm" data-act="reviveP" data-id="'+p.id+'">Ożyw</button>')
+      +'<h3>Zmień rolę (korekta)</h3><select data-change="role" data-id="'+p.id+'">'+Object.keys(ROLES).map(r=>'<option value="'+r+'" '+(r===p.role?'selected':'')+'>'+esc(ROLES[r].n)+' ('+TEAMS[ROLES[r].t]+')</option>').join('')+'</select>'
+      +'<button class="btn" data-act="modalClose" style="margin-top:12px">Zamknij</button>');
+  }
+  return '';
+}
+function sheet(inner){return '<div class="bg"><div class="sheet">'+inner+'</div></div>';}
+
+// ---------- render ----------
+function render(){
+  let h='';
+  switch(ui.screen){
+    case 'home':h=vHome();break;
+    case 'players':h=vPlayers();break;
+    case 'order':h=vOrder();break;
+    case 'roles':h=vRoles();break;
+    case 'deal':h=vDeal();break;
+    case 'game':h=vGame();break;
+    default:h=vHome();
+  }
+  const key=ui.screen+'|'+ui.tab+'|'+(g?g.phase+g.nightNo+(g.night?g.night.idx:'')+g.dealIdx:'')+'|'+(ui.viewing?1:0)+(ui.overview?1:0);
+  $('#app').innerHTML=h;
+  $('#modal').innerHTML=vModal();
+  if(key!==ui.lastKey){window.scrollTo(0,0);ui.lastKey=key;}
+  const hold=$('#hold');
+  if(hold){
+    const card=$('#roleCard');
+    const on=e=>{e.preventDefault();card.classList.add('show');ui.seen=true;const b=$('#dealNext');if(b)b.disabled=false;};
+    const off=()=>card.classList.remove('show');
+    hold.addEventListener('pointerdown',on);
+    ['pointerup','pointercancel','pointerleave'].forEach(ev=>hold.addEventListener(ev,off));
+    hold.addEventListener('contextmenu',e=>e.preventDefault());
+  }
+  const inp=$('#nameInp');
+  if(inp&&ui.focusName){inp.focus();ui.focusName=false;}
+}
+function changed(){saveGame();render();}
+
+// ---------- actions ----------
+function setScreen(s){ui.screen=s;ui.modal=null;render();}
+function moveOrder(i,d){const j=i+d;if(j<0||j>=cfg.order.length)return;const t=cfg.order[i];cfg.order[i]=cfg.order[j];cfg.order[j]=t;saveCfg();render();}
+function syncOrder(){cfg.order=cfg.order.filter(n=>cfg.play.includes(n)).concat(cfg.play.filter(n=>!cfg.order.includes(n)));saveCfg();}
+function beginGameFromCfg(){
+  const gen=generateRoles(cfg.order.length,cfg.pool,cfg.st);
+  g=newGame(cfg.order.slice(),cfg.narrator,gen.roles,cfg.st);
+  undoStack=[];LS.set('mafia.undo',undoStack);
+  ui.viewing=false;ui.seen=false;ui.overview=false;ui.deathSel=[];ui.tab='play';
+  saveGame();keepAwake();setScreen('deal');
+}
+function closeNightStep(d){
+  const n=g.night;n.idx+=d;if(n.idx<0)n.idx=0;changed();
+}
+function openPick(title,ids,cb){ui.modal={type:'pick',title:title,ids:ids,cb:cb};render();}
+function openConfirm(title,text,yes,fn){ui.modal={type:'confirm',title:title,text:text,yes:yes,fn:fn};render();}
+function doLynch(id){
+  snap();
+  const p=g.players[id];
+  applyDeath(g,id,'powieszony');
+  if(p.role==='blazen')g.pending.push({type:'blazen',from:id});
+  g.day.sel=null;g.day.votes={};
+  ui.modal=null;changed();
+}
+function commitNight(){
+  snap();
+  const a=g.night.actions;
+  const before=alivePlayers().map(p=>p.id);
+  if(a.kupidyn&&a.kupidyn.targets.length===2){g.lovers=a.kupidyn.targets.slice();glog(g,'Kupidyn połączył: '+g.lovers.map(pn).join(' i ')+'.');}
+  const m=a.mafia;
+  if(m&&m.recruit!==null){
+    const p=g.players[m.recruit];
+    const mode=g.st.recruitMode==='ask'?(m.recruitMode||'keep'):g.st.recruitMode;
+    p.team='mafia';
+    if(mode==='remove')p.role='mafioz';
+    g.flags.madeManUsed=true;
+    glog(g,'Made Man zwerbował: '+p.name+(mode==='remove'?' (rola znika)':' (rola zostaje)')+'.');
+  }
+  if(a.magik&&a.magik.targets.length)g.flags.magikKill=true;
+  g.prevNight=JSON.parse(JSON.stringify(a));
+  const first=(k)=>(a[k]&&a[k].targets&&a[k].targets.length)?a[k].targets[0]:null;
+  const sil=m&&m.silence!==null?m.silence:null;
+  g.phase='day';
+  g.day={silenced:sil,slurred:first('barman'),lawyer:first('prawnik'),votes:{},sel:null,annulled:false,magicSave:null,died:[]};
+  ui.deathSel.forEach(id=>applyDeath(g,id,'zabity w nocy'));
+  const after=alivePlayers().map(p=>p.id);
+  g.day.died=before.filter(id=>!after.includes(id));
+  g.night=null;ui.deathSel=[];
+  changed();
+}
+
+const ACT={
+ home(){setScreen('home');},
+ newgame(){setScreen('players');},
+ resume(){ui.screen=(g.phase==='deal')?'deal':'game';keepAwake();render();},
+ discard(d){if(ui.delArm==='game'){g=null;LS.del('mafia.game');undoStack=[];LS.del('mafia.undo');ui.delArm=null;}else ui.delArm='game';render();},
+ delName(d){if(ui.delArm===d.name){cfg.names=cfg.names.filter(x=>x!==d.name);cfg.play=cfg.play.filter(x=>x!==d.name);if(cfg.narrator===d.name)cfg.narrator=null;ui.delArm=null;saveCfg();}else ui.delArm=d.name;render();},
+ setMode(d){
+  const nm=d.name;
+  cfg.play=cfg.play.filter(x=>x!==nm);
+  if(cfg.narrator===nm)cfg.narrator=null;
+  if(d.mode==='p')cfg.play.push(nm);
+  if(d.mode==='n')cfg.narrator=nm;
+  ui.delArm=null;saveCfg();render();
+ },
+ toOrder(){syncOrder();setScreen('order');},
+ toPlayers(){setScreen('players');},
+ toRoles(){setScreen('roles');},
+ mvUp(d){moveOrder(+d.i,-1);},
+ mvDn(d){moveOrder(+d.i,1);},
+ shuffleOrder(){shuffle(cfg.order);saveCfg();render();},
+ togglePool(d,el){const r=d.r;cfg.pool=cfg.pool.filter(x=>x!==r);if(el.checked)cfg.pool.push(r);saveCfg();render();},
+ poolAll(d){cfg.pool=cfg.pool.filter(r=>!GROUPS[d.g].includes(r)).concat(GROUPS[d.g]);saveCfg();render();},
+ poolNone(d){cfg.pool=cfg.pool.filter(r=>!GROUPS[d.g].includes(r));saveCfg();render();},
+ expand(d){ui.expanded[d.r]=!ui.expanded[d.r];render();},
+ setSt(d,el){cfg.st[d.k]=el.checked;saveCfg();render();},
+ setRecruit(d){cfg.st.recruitMode=d.v;saveCfg();render();},
+ startDeal(){beginGameFromCfg();},
+ showRole(){ui.viewing=true;ui.seen=false;render();},
+ dealNext(){ui.viewing=false;ui.seen=false;g.dealIdx++;changed();},
+ showOverview(){ui.overview=true;render();},
+ hideOverview(){ui.overview=false;render();},
+ startGame(){startNight(g);ui.screen='game';ui.tab='play';ui.overview=false;ui.deathSel=[];changed();},
+ tab(d){ui.tab=d.t;render();},
+ pick(d){
+  const key=d.key,field=d.field,id=+d.id,max=+d.max,a=actionOf(key);
+  if(field==='targets'){
+    const i=a.targets.indexOf(id);
+    if(i>=0)a.targets.splice(i,1);
+    else{a.targets.push(id);while(a.targets.length>max)a.targets.shift();}
+  }else if(field==='recruit'){a.recruit=(a.recruit===id)?null:id;a.recruitMode=null;}
+  else if(field==='silence'){a.silence=(a.silence===id)?null:id;}
+  changed();
+ },
+ recMode(d){actionOf('mafia').recruitMode=d.v;changed();},
+ nextStep(){closeNightStep(1);},
+ prevStep(){closeNightStep(-1);},
+ skipStep(){const st=g.night.steps[g.night.idx];const a=actionOf(st.key);a.targets=[];if(st.key==='mafia'){a.recruit=null;a.silence=null;}closeNightStep(1);},
+ toggleDeath(d){const id=+d.id,i=ui.deathSel.indexOf(id);if(i>=0)ui.deathSel.splice(i,1);else ui.deathSel.push(id);render();},
+ commitNight(){commitNight();},
+ vote(d){const id=+d.id;const v=(g.day.votes[id]||0)+(+d.d);g.day.votes[id]=Math.max(0,v);changed();},
+ selTarget(d){const id=+d.id;g.day.sel=(g.day.sel===id)?null:id;changed();},
+ lynch(){
+  const id=g.day.sel;if(id===null)return;
+  const nm=pn(id);
+  if(g.day.lawyer===id)openConfirm('Prawnik chronił '+nm,'Tej osoby nie można dziś powiesić. Powiesić mimo to?','Powieś mimo to',()=>doLynch(id));
+  else if(g.day.magicSave===id)openConfirm('Magik uratował '+nm,'Magik uratował tę osobę przed powieszeniem. Powiesić mimo to?','Powieś mimo to',()=>doLynch(id));
+  else openConfirm('Powiesić: '+nm+'?','Rola: '+rn(g.players[id].role)+'.','Powieś',()=>doLynch(id));
+ },
+ noLynch(){glog(g,'Nikt nie został powieszony.');g.day.sel=null;changed();},
+ magikSave(){openPick('Magik ratuje:',alivePlayers().map(p=>p.id),id=>{snap();g.day.magicSave=id;g.flags.magikSave=true;glog(g,'Magik uratował '+pn(id)+' przed powieszeniem.');ui.modal=null;changed();});},
+ sedzia(){openConfirm('Sędzia unieważnia głosowanie','Dziś nikt nie zostanie powieszony.','Unieważnij',()=>{snap();g.day.annulled=true;g.day.sel=null;g.day.votes={};g.flags.sedziaUsed=true;glog(g,'Sędzia unieważnił głosowanie.');ui.modal=null;changed();});},
+ snajper(){openPick('Snajper strzela do:',alivePlayers().map(p=>p.id),id=>{snap();g.flags.snajperUsed=true;applyDeath(g,id,'zastrzelony przez Snajpera');ui.modal=null;changed();});},
+ endDay(){
+  if(g.day&&!g.day.closing&&parityNow(g)&&sniperPending(g)){g.day.closing=true;changed();return;}
+  snap();g.nightNo++;startNight(g);g.day=null;ui.deathSel=[];ui.tab='play';changed();},
+ pendPick(d){
+  const q=g.pending.shift(),id=+d.id;
+  if(q.type==='listonosz'&&id>=0){snap();applyDeath(g,id,'zabrany przez Listonosza');}
+  changed();
+ },
+ winContinue(){const w=checkWin(g);g.dismissed.push(w.key);changed();},
+ winEnd(){const w=checkWin(g);g.winner=w;g.phase='over';glog(g,w.text);changed();},
+ openPlayer(d){ui.modal={type:'player',id:+d.id};render();},
+ killP(d){snap();applyDeath(g,+d.id,'ręczna korekta');ui.modal=null;changed();},
+ reviveP(d){snap();const p=g.players[+d.id];p.alive=true;p.cause=null;glog(g,p.name+' wraca do gry (korekta).');ui.modal=null;changed();},
+ modalClose(){ui.modal=null;render();},
+ modalYes(){const f=ui.modal.fn;f();},
+ modalPick(d){const f=ui.modal.cb;f(+d.id);},
+ undo(){const s=undoStack.pop();if(!s)return;g=s;ui.deathSel=[];ui.modal=null;LS.set('mafia.undo',undoStack);changed();},
+ quit(){if(ui.delArm==='quit'){g=null;LS.del('mafia.game');undoStack=[];LS.del('mafia.undo');ui.delArm=null;setScreen('home');}else{ui.delArm='quit';render();}},
+ rematch(){beginGameFromCfg();},
+ toMenu(){g=null;LS.del('mafia.game');undoStack=[];LS.del('mafia.undo');setScreen('home');}
+};
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');
+  if(!t)return;
+  if(t.tagName==='INPUT')return;
+  const f=ACT[t.dataset.act];
+  if(f)f(t.dataset,t,e);
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.tagName==='INPUT'&&t.dataset.act){const f=ACT[t.dataset.act];if(f)f(t.dataset,t,e);return;}
+  if(t.dataset&&t.dataset.change==='role'){
+    snap();const p=g.players[+t.dataset.id];p.role=t.value;p.team=ROLES[t.value].t;glog(g,p.name+': zmieniono rolę na '+rn(p.role)+' (korekta).');ui.modal=null;changed();
+  }
+});
+document.addEventListener('submit',e=>{
+  const f=e.target;
+  if(f.dataset.form==='addName'){
+    e.preventDefault();
+    const v=($('#nameInp').value||'').trim();
+    if(v&&!cfg.names.some(n=>n.toLowerCase()===v.toLowerCase())){cfg.names.push(v);cfg.play.push(v);saveCfg();}
+    ui.focusName=true;render();
+  }
+});
+// start
+if(g&&g.phase!=='over'){ui.screen='home';}
+render();
+</script>
+</body>
+</html>
